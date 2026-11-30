@@ -1,6 +1,6 @@
 import mongoose from "mongoose";
-import dotenv from "dotenv";
-dotenv.config();
+import envLoader from "../utils/envLoader.js";
+envLoader(process.env["APP_ENV"]);
 
 export async function connectDB() {
   const URI = process.env.MONGODB_URI;
@@ -9,7 +9,7 @@ export async function connectDB() {
   }
   try {
     await mongoose.connect(URI, {
-      serverSelectionTimeoutMS: 10000,
+      serverSelectionTimeoutMS: 20000,
     });
     console.log("Successfully connected to Coders Application Database!");
   } catch (error) {

@@ -1,7 +1,7 @@
 import nodemailer from "nodemailer";
 import jwt from "jsonwebtoken";
-import dotenv from "dotenv";
-dotenv.config();
+import envLoader from "./envLoader.js";
+envLoader(process.env["APP_ENV"]);
 
 const JWT_SECRET = process.env.JWT_SECRET;
 

@@ -1,6 +1,6 @@
 import express from "express";
-import dotenv from "dotenv";
-dotenv.config();
+import envLoader from "./utils/envLoader.js";
+envLoader(process.env["APP_ENV"]);
 
 import { connectDB } from "./db/db.js";
 import { seedDatabase } from "./db/seed.js";
