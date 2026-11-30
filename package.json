@@ -4,10 +4,11 @@
   "description": "",
   "main": "app.js",
   "scripts": {
-    "start": "cross-env APP_ENV=dev nodemon app.js",
-    "start:test": "cross-env APP_ENV=test nodemon app.js",
-    "start:prod": "cross-env APP_ENV=prod node app.js",
-    "test": "cross-env APP_ENV=test NODE_OPTIONS=--experimental-vm-modules jest"
+  "start": "cross-env APP_ENV=dev nodemon app.js",
+  "start:test": "cross-env APP_ENV=test nodemon app.js",
+  "start:prod": "cross-env APP_ENV=prod node app.js",
+  "test": "cross-env APP_ENV=test NODE_OPTIONS=--experimental-vm-modules jest --runInBand --forceExit"
+}
   },
   "keywords": [],
   "author": "",
