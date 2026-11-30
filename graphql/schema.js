@@ -1,6 +1,18 @@
 import { buildSchema } from "graphql";
 
+/**
+ * GraphQL schema.
+ *
+ * The four Mongoose models (Coder, Manager, Challenge, Submission) are translated
+ * into GraphQL types. Password hashes are intentionally NOT part of any type.
+ */
 const schema = buildSchema(`
+  """ ISO-8601 date string """
+  scalar DateTime
+
+  """ Arbitrary JSON value (test inputs/outputs can be numbers, strings, arrays...) """
+  scalar JSON
+
   enum Language {
     py
     js
@@ -13,28 +25,28 @@ const schema = buildSchema(`
   }
 
   type Coder {
-    id: ID!
+    _id: ID!
     email: String!
-    lastName: String!
     firstName: String!
+    lastName: String!
     avatar: String
     about: String
-    score: Float!
-    is_verified: Boolean!
-    createdAt: String
-    updatedAt: String
+    score: Float
+    is_verified: Boolean
+    createdAt: DateTime
+    updatedAt: DateTime
   }
 
   type Manager {
-    id: ID!
+    _id: ID!
     email: String!
-    lastName: String!
     firstName: String!
+    lastName: String!
     avatar: String
     about: String
-    is_verified: Boolean!
-    createdAt: String
-    updatedAt: String
+    is_verified: Boolean
+    createdAt: DateTime
+    updatedAt: DateTime
   }
 
   type CodeText {
@@ -55,119 +67,70 @@ const schema = buildSchema(`
 
   type TestInput {
     name: String!
-    value: String!
+    value: JSON
   }
 
   type ChallengeTest {
     weight: Float
     inputs: [TestInput!]!
-    output: String!
+    output: JSON
+  }
+
+  type Submission {
+    _id: ID!
+    coder: ID!
+    challenge: ID!
+    code: String!
+    language: Language
+    passed: Boolean!
+    score: Float!
+    submittedAt: DateTime
+    createdAt: DateTime
+    updatedAt: DateTime
   }
 
   type Challenge {
-    id: ID!
+    _id: ID!
     title: String!
     manager: Manager
     category: String!
     description: String
     level: ChallengeLevel!
     code: ChallengeCode!
-    tests: [ChallengeTest!]!
-    createdAt: String
-    updatedAt: String
-  }
 
-  type Submission {
-    id: ID!
-    coder: Coder!
-    challenge: Challenge!
-    code: String!
-    language: Language
-    passed: Boolean!
-    score: Float!
-    submittedAt: String
-    createdAt: String
-    updatedAt: String
-  }
+    """ Only returned by the 'challenge(id)' query, never by the list query """
+    tests: [ChallengeTest!]
 
-  type AuthPayload {
-    token: String!
-    id: ID!
-    email: String!
-    firstName: String!
-    lastName: String!
-    role: String!
-  }
+    """ Percentage of coders who attempted the challenge and solved it """
+    solution_rate: Float
 
-  input CodeTextInput {
-    language: Language!
-    text: String!
-  }
+    """ Waiting | Attempted | Completed (only for the logged in coder) """
+    status: String
 
-  input CodeParamInput {
-    name: String!
-    type: String!
-  }
+    """ The logged in coder's own submission, if there is one (by-id query only) """
+    submission: Submission
 
-  input ChallengeCodeInput {
-    function_name: String!
-    code_text: [CodeTextInput!]!
-    inputs: [CodeParamInput!]!
-  }
-
-  input TestCaseInputItem {
-    name: String!
-    value: String!
-  }
-
-  input ChallengeTestInput {
-    weight: Float
-    inputs: [TestCaseInputItem!]!
-    output: String!
+    createdAt: DateTime
+    updatedAt: DateTime
   }
 
   type Query {
-    coders: [Coder!]!
-    coder(id: ID!): Coder
-    managers: [Manager!]!
-    manager(id: ID!): Manager
+    """
+    All challenges, optionally filtered by category.
+    Requires an "Authorization: Bearer <token>" header.
+    """
     challenges(category: String): [Challenge!]!
-    challenge(id: ID!): Challenge
-    categories: [String!]!
-    submissions(coderId: ID, challengeId: ID): [Submission!]!
-    submission(id: ID!): Submission
-  }
 
-  type Mutation {
-    loginCoder(email: String!, password: String!): AuthPayload!
-    loginManager(email: String!, password: String!): AuthPayload!
-    registerCoder(
-      email: String!
-      password: String!
-      firstName: String!
-      lastName: String!
-    ): Coder!
-    registerManager(
-      email: String!
-      password: String!
-      firstName: String!
-      lastName: String!
-    ): Manager!
-    createChallenge(
-      title: String!
-      category: String!
-      description: String
-      level: ChallengeLevel!
-      code: ChallengeCodeInput!
-      tests: [ChallengeTestInput!]!
-    ): Challenge!
-    deleteChallenge(id: ID!): Boolean!
-    submitChallenge(
-      challengeId: ID!
-      code: String!
-      language: Language!
-    ): Submission!
+    """ One challenge with all of its data. Requires an Authorization header. """
+    challenge(id: ID!): Challenge
+
+    """ All challenge categories (public, same as the REST endpoint). """
+    categories: [String!]!
   }
 `);
+
+// Serialise Date objects (Mongoose timestamps) as ISO strings
+schema.getType("DateTime").serialize = (value) =>
+  value instanceof Date ? value.toISOString() : new Date(value).toISOString();
 
 export default schema;

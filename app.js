@@ -1,13 +1,20 @@
 import express from "express";
-import jwt from "jsonwebtoken";
 import { createHandler } from "graphql-http/lib/use/express";
 import envLoader from "./utils/envLoader.js";
 envLoader(process.env["APP_ENV"]);
 
 import { connectDB } from "./db/db.js";
 import { seedDatabase } from "./db/seed.js";
+import codersRouters from "./routers/codersRouters.js";
+import managersRouters from "./routers/managersRouters.js";
+import challengesRouters from "./routers/challengesRouters.js";
+import leaderboardRouters from "./routers/leaderboardRouters.js";
+import statsRouters from "./routers/statsRouters.js";
+import { verifyUserAccount } from "./controllers/verificationController.js";
 import schema from "./graphql/schema.js";
 import rootValue from "./graphql/resolvers.js";
+import { buildContext } from "./graphql/context.js";
+import { graphiqlHTML } from "./graphql/graphiql.js";
 
 const app = express();
 app.use(express.json());
@@ -17,24 +24,28 @@ app.get("/", (req, res) => {
   res.send("This is the Coders App backend!");
 });
 
+app.get("/verify", verifyUserAccount);
+
+app.use("/coders", codersRouters);
+app.use("/managers", managersRouters);
+app.use("/challenges", challengesRouters);
+app.use("/leaderboard", leaderboardRouters);
+app.use("/stats", statsRouters);
+
+// GraphQL: GraphiQL UI when opened in a browser, the API for everything else.
+app.get("/graphql", (req, res, next) => {
+  const wantsHtml = req.headers.accept?.includes("text/html");
+  if (wantsHtml && req.query.query === undefined) {
+    return res.type("html").send(graphiqlHTML);
+  }
+  next();
+});
 app.all(
   "/graphql",
   createHandler({
     schema,
     rootValue,
-    context: (req) => {
-      const authHeader = req.headers.authorization || "";
-      if (authHeader.startsWith("Bearer ")) {
-        const token = authHeader.slice(7);
-        try {
-          const user = jwt.verify(token, process.env.JWT_SECRET);
-          return { user };
-        } catch {
-          return { user: null };
-        }
-      }
-      return { user: null };
-    },
+    context: (req) => buildContext(req.raw),
   }),
 );
 
@@ -58,6 +69,8 @@ const PORT = process.env.PORT;
 
 connectDB()
   .then(async () => {
+    // In the test environment supertest uses `app` directly: no seeding, no open port
+    if (process.env.APP_ENV === "test") return;
     await seedDatabase();
     app.listen(PORT, () => {
       console.log(`Server is running on http://localhost:${PORT}`);

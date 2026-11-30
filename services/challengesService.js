@@ -6,7 +6,11 @@ import mongoose from "mongoose";
  * Calculates solution rate and coder status for a list of challenges or a single challenge.
  * Solution rate = (number of unique coders who solved it / total unique coders who attempted it) * 100
  */
-export const enhanceChallengeData = async (challenges, user) => {
+export const enhanceChallengeData = async (
+  challenges,
+  user,
+  { includeTests = false } = {},
+) => {
   const isArray = Array.isArray(challenges);
   const challengeList = isArray ? challenges : [challenges];
 
@@ -49,9 +53,7 @@ export const enhanceChallengeData = async (challenges, user) => {
   submissionStats.forEach((stat) => {
     const rate =
       stat.totalAttemptedCoders > 0
-        ? Math.round(
-            (stat.totalSolvedCoders / stat.totalAttemptedCoders) * 100,
-          )
+        ? Math.round((stat.totalSolvedCoders / stat.totalAttemptedCoders) * 100)
         : 0;
     statsMap.set(stat._id.toString(), {
       solution_rate: rate,
@@ -111,8 +113,10 @@ export const enhanceChallengeData = async (challenges, user) => {
       }
     }
 
-    // Do not expose test cases in challenge listings or details
-    delete doc.tests;
+    // Do not expose test cases unless explicitly requested (e.g. GraphQL by-id query)
+    if (!includeTests) {
+      delete doc.tests;
+    }
 
     return doc;
   });
@@ -145,7 +149,7 @@ export const listChallengesService = async (user, query = {}) => {
 /**
  * Service to get a challenge by ID based on requester role and status.
  */
-export const getChallengeByIdService = async (id, user) => {
+export const getChallengeByIdService = async (id, user, options = {}) => {
   const challenge = await ChallengeModel.findById(id).populate(
     "manager",
     "firstName lastName email avatar",
@@ -157,15 +161,18 @@ export const getChallengeByIdService = async (id, user) => {
 
   // If manager, check if they own the challenge
   if (user && user.role === "manager") {
-    const managerId = challenge.manager?._id?.toString() || challenge.manager?.toString();
+    const managerId =
+      challenge.manager?._id?.toString() || challenge.manager?.toString();
     if (managerId !== user.id) {
-      const error = new Error("Access forbidden: you can only view your own challenges.");
+      const error = new Error(
+        "Access forbidden: you can only view your own challenges.",
+      );
       error.statusCode = 403;
       throw error;
     }
   }
 
-  return await enhanceChallengeData(challenge, user);
+  return await enhanceChallengeData(challenge, user, options);
 };
 
 /**
