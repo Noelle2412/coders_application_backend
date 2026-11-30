@@ -1,15 +1,13 @@
 import express from "express";
+import jwt from "jsonwebtoken";
+import { createHandler } from "graphql-http/lib/use/express";
 import envLoader from "./utils/envLoader.js";
 envLoader(process.env["APP_ENV"]);
 
 import { connectDB } from "./db/db.js";
 import { seedDatabase } from "./db/seed.js";
-import codersRouters from "./routers/codersRouters.js";
-import managersRouters from "./routers/managersRouters.js";
-import challengesRouters from "./routers/challengesRouters.js";
-import leaderboardRouters from "./routers/leaderboardRouters.js";
-import statsRouters from "./routers/statsRouters.js";
-import { verifyUserAccount } from "./controllers/verificationController.js";
+import schema from "./graphql/schema.js";
+import rootValue from "./graphql/resolvers.js";
 
 const app = express();
 app.use(express.json());
@@ -19,13 +17,26 @@ app.get("/", (req, res) => {
   res.send("This is the Coders App backend!");
 });
 
-app.get("/verify", verifyUserAccount);
-
-app.use("/coders", codersRouters);
-app.use("/managers", managersRouters);
-app.use("/challenges", challengesRouters);
-app.use("/leaderboard", leaderboardRouters);
-app.use("/stats", statsRouters);
+app.all(
+  "/graphql",
+  createHandler({
+    schema,
+    rootValue,
+    context: (req) => {
+      const authHeader = req.headers.authorization || "";
+      if (authHeader.startsWith("Bearer ")) {
+        const token = authHeader.slice(7);
+        try {
+          const user = jwt.verify(token, process.env.JWT_SECRET);
+          return { user };
+        } catch {
+          return { user: null };
+        }
+      }
+      return { user: null };
+    },
+  }),
+);
 
 // Global Error Handler for Mongoose CastError and other unhandled errors
 app.use((err, req, res, next) => {
