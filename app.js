@@ -15,8 +15,11 @@ import schema from "./graphql/schema.js";
 import rootValue from "./graphql/resolvers.js";
 import { buildContext } from "./graphql/context.js";
 import { graphiqlHTML } from "./graphql/graphiql.js";
+import cors from "cors";
 
 const app = express();
+
+app.use(cors({ origin: process.env.FRONTEND_URL }));
 app.use(express.json());
 app.use(express.urlencoded({ extended: true }));
 
