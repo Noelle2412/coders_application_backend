@@ -35,7 +35,7 @@ export const loginSchema = Joi.object({
   }),
 });
 
-export const updateProfileSchema = Joi.object({
+const profileFields = {
   firstName: Joi.string().trim().min(2).max(100).optional().messages({
     "string.empty": "First name cannot be empty",
     "string.min": "First name must be at least 2 characters long",
@@ -58,8 +58,14 @@ export const updateProfileSchema = Joi.object({
       "alternatives.match":
         "Avatar must be a valid URL, a 2-letter initials string, or empty",
     }),
-}).min(1);
+};
+
+export const updateProfileSchema = Joi.object(profileFields).min(1);
+
+// Coder profile update: text fields are optional because the request may only carry an avatar file
+export const updateCoderProfileSchema = Joi.object(profileFields);
 
 export const validateRegistration = validate(registrationSchema);
 export const validateLogin = validate(loginSchema);
 export const validateUpdateProfile = validate(updateProfileSchema);
+export const validateUpdateCoderProfile = validate(updateCoderProfileSchema);

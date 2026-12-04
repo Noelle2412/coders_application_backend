@@ -145,7 +145,20 @@ export const getCoderById = async (req, res) => {
 export const updateCoderById = async (req, res) => {
   try {
     const { id } = req.params;
-    const result = await updateUserProfileService(id, req.body, req.user);
+
+    if (!req.file && Object.keys(req.body).length === 0) {
+      return res.status(400).json({
+        status: "fail",
+        message: "Provide an avatar file or at least one field to update.",
+      });
+    }
+
+    const result = await updateUserProfileService(
+      id,
+      req.body,
+      req.user,
+      req.file,
+    );
 
     if (!result || result.type !== "coder") {
       return res.status(404).json({
