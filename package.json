@@ -4,22 +4,24 @@
   "description": "",
   "main": "app.js",
   "scripts": {
-  "start": "cross-env APP_ENV=dev nodemon app.js",
-  "start:test": "cross-env APP_ENV=test nodemon app.js",
-  "start:prod": "cross-env APP_ENV=prod node app.js",
-  "test": "cross-env APP_ENV=test NODE_OPTIONS=--experimental-vm-modules jest --runInBand --forceExit"
+    "start": "cross-env APP_ENV=dev nodemon app.js",
+    "start:test": "cross-env APP_ENV=test nodemon app.js",
+    "start:prod": "cross-env APP_ENV=prod node app.js",
+    "test": "cross-env APP_ENV=test NODE_OPTIONS=--experimental-vm-modules jest --runInBand --forceExit"
   },
   "keywords": [],
   "author": "",
   "license": "ISC",
   "type": "module",
   "dependencies": {
+    "@supabase/supabase-js": "^2.120.0",
     "bcrypt": "^6.0.0",
     "dotenv": "^18.0.9",
     "express": "^5.3.0",
     "joi": "^18.3.1",
     "jsonwebtoken": "^9.0.3",
     "mongoose": "^9.13.0",
+    "multer": "^2.5.0",
     "nodemailer": "^10.6.1",
     "nodemon": "^3.1.14"
   },

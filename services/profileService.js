@@ -1,5 +1,6 @@
 import { CoderModel } from "../models/Coder.js";
 import { ManagerModel } from "../models/Manager.js";
+import { uploadAvatarToSupabase } from "../utils/uploadFile.js";
 
 /**
  * Service to get a user profile.
@@ -41,10 +42,17 @@ export const getUserProfileService = async (id, requester) => {
  * - Both managers and coders are allowed to update their profile.
  * - Enforces that users can only update their own profile.
  */
-export const updateUserProfileService = async (id, updateData, requester) => {
+export const updateUserProfileService = async (
+  id,
+  updateData,
+  requester,
+  file = null,
+) => {
   // Ensure the user is updating their own profile
   if (requester && requester.id !== id) {
-    const error = new Error("Access forbidden: you can only update your own profile.");
+    const error = new Error(
+      "Access forbidden: you can only update your own profile.",
+    );
     error.statusCode = 403;
     throw error;
   }
@@ -55,6 +63,20 @@ export const updateUserProfileService = async (id, updateData, requester) => {
   if (firstName !== undefined) updateFields.firstName = firstName;
   if (lastName !== undefined) updateFields.lastName = lastName;
   if (avatar !== undefined) updateFields.avatar = avatar;
+
+  if (file) {
+    let publicUrl;
+    try {
+      publicUrl = await uploadAvatarToSupabase(file, id);
+    } catch (uploadError) {
+      console.error("Avatar upload failed:", uploadError.message);
+      const error = new Error("Failed to upload the avatar. Please try again.");
+      error.statusCode = 502;
+      throw error;
+    }
+    // An uploaded image wins over a textual avatar value
+    if (publicUrl) updateFields.avatar = publicUrl;
+  }
 
   // Check and update coder
   const updatedCoder = await CoderModel.findByIdAndUpdate(
